@@ -64,7 +64,36 @@ async function home() {
       <span class="num">${esc(s.set)}</span><b>${esc(s.name)}</b>
       <span class="muted small">${esc(s.year)}${s.theme ? ` · ${esc(s.theme)}` : ''}${s.models > 1 ? ` · ${s.models} models` : ''}</span>
       <div class="bar" title="pieces located on a page"><i style="width:${Math.round(100 * s.found / s.pieces)}%"></i></div>
-      <span class="muted small">${s.found} of ${s.pieces} pieces located · ${s.elements} different parts</span></a>`).join('')}</div>`
+      <span class="muted small">${s.found} of ${s.pieces} pieces located · ${s.elements} different parts</span></a>`).join('')}</div>
+    ${await requestBox()}`
+  wireRequest()
+}
+
+// ---------------------------------------------------------------- ask for a set (the site's owner only)
+// Opens a GitHub issue in the site's repository. The owner's computer maps the set and publishes it, and only
+// for issues opened by the owner's own GitHub account: anyone else's request is ignored there, whatever this page shows.
+async function requestBox() {
+  let site = {}
+  try { site = await get('site.json') } catch { return '' }
+  if (!site.repo) return ''
+  return `<details class="request"><summary class="muted small">Request a set (site owner only)</summary>
+    <p class="muted small">Opens a request on GitHub. It is mapped only when you are signed in to GitHub as the site's
+      owner; the owner's computer picks it up when it is on and adds the set here, usually within minutes.</p>
+    <form id="req" data-repo="${esc(site.repo)}"><input id="reqset" placeholder="Set number, e.g. 42144" inputmode="numeric" required>
+      <button class="btn primary">Request on GitHub ↗</button></form></details>`
+}
+function wireRequest() {
+  const f = document.getElementById('req')
+  if (!f) return
+  f.onsubmit = ev => {
+    ev.preventDefault()
+    const v = document.getElementById('reqset').value.trim()
+    const m = v.match(/^(\d{3,7})(?:-(\d+))?$/)
+    if (!m) { alert('Give a set number, like 42144 or 42144-1.'); return }
+    const sn = `${m[1]}-${m[2] || 1}`
+    const url = `https://github.com/${f.dataset.repo}/issues/new?title=${encodeURIComponent(`Map set ${sn}`)}&body=${encodeURIComponent(`set: ${sn}\n\n(Mapped automatically by the owner's computer.)`)}`
+    window.open(url, '_blank', 'noopener')
+  }
 }
 
 async function showSet(sn, view) {
